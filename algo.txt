@@ -1,0 +1,235 @@
+1.feladat
+using System;
+
+namespace OE.ALGA.Adatszerkezetek
+{
+    public class FaElem<T> where T : IComparable<T>
+    {
+        public T tart;
+        public FaElem<T> bal;
+        public FaElem<T> jobb;
+        public int darab;
+
+        public FaElem(T tart, FaElem<T> bal = null, FaElem<T> jobb = null, int darab = 1)
+        {
+            this.tart = tart;
+            this.bal = bal;
+            this.jobb = jobb;
+            this.darab = darab;
+        }
+    }
+
+    public class FaHalmaz<T> : Halmaz<T> where T : IComparable<T>
+    {
+        private FaElem<T> gyoker;
+
+        public FaHalmaz()
+        {
+            gyoker = null;
+        }
+
+        public void Beszur(T ertek)
+        {
+            gyoker = ReszfabaBeszur(gyoker, ertek);
+        }
+
+        protected virtual FaElem<T> ReszfabaBeszur(FaElem<T> p, T ertek)
+        {
+            if (p == null)
+            {
+                return new FaElem<T>(ertek, null, null, 1);
+            }
+
+            int m = ertek.CompareTo(p.tart);
+
+            if (m < 0)
+            {
+                p.bal = ReszfabaBeszur(p.bal, ertek);
+            }
+            else if (m > 0)
+            {
+                p.jobb = ReszfabaBeszur(p.jobb, ertek);
+            }
+            else
+            {
+                p.darab++;
+            }
+
+            return p;
+        }
+
+        public void Torol(T ertek)
+        {
+            gyoker = ReszfabolTorol(gyoker, ertek);
+        }
+
+        protected virtual FaElem<T> ReszfabolTorol(FaElem<T> p, T ertek)
+        {
+            if (p == null)
+            {
+                return null;
+            }
+
+            int m = ertek.CompareTo(p.tart);
+
+            if (m < 0)
+            {
+                p.bal = ReszfabolTorol(p.bal, ertek);
+            }
+            else if (m > 0)
+            {
+                p.jobb = ReszfabolTorol(p.jobb, ertek);
+            }
+            else
+            {
+                p.darab--;
+                if (p.darab > 0)
+                {
+                    return p;
+                }
+
+                // darab == 0: tényleges csomópont-törlés
+                if (p.bal == null)
+                {
+                    return p.jobb;
+                }
+                if (p.jobb == null)
+                {
+                    return p.bal;
+                }
+
+                // Két gyerek esetén a jobb részfa legkisebb elemét emeljük át
+                FaElem<T> minJobb = MinimumKeres(p.jobb);
+                p.tart = minJobb.tart;
+                p.darab = minJobb.darab;
+                p.jobb = ReszfabolTorolTeljesen(p.jobb, minJobb.tart);
+            }
+
+            return p;
+        }
+
+        private FaElem<T> MinimumKeres(FaElem<T> p)
+        {
+            while (p.bal != null)
+            {
+                p = p.bal;
+            }
+            return p;
+        }
+
+        private FaElem<T> ReszfabolTorolTeljesen(FaElem<T> p, T ertek)
+        {
+            if (p == null) return null;
+
+            int m = ertek.CompareTo(p.tart);
+            if (m < 0)
+            {
+                p.bal = ReszfabolTorolTeljesen(p.bal, ertek);
+            }
+            else if (m > 0)
+            {
+                p.jobb = ReszfabolTorolTeljesen(p.jobb, ertek);
+            }
+            else
+            {
+                if (p.bal == null) return p.jobb;
+                if (p.jobb == null) return p.bal;
+
+                FaElem<T> minJobb = MinimumKeres(p.jobb);
+                p.tart = minJobb.tart;
+                p.darab = minJobb.darab;
+                p.jobb = ReszfabolTorolTeljesen(p.jobb, minJobb.tart);
+            }
+
+            return p;
+        }
+
+        public int Darab(T ertek)
+        {
+            FaElem<T> aktualis = gyoker;
+            while (aktualis != null)
+            {
+                int m = ertek.CompareTo(aktualis.tart);
+                if (m == 0)
+                {
+                    return aktualis.darab;
+                }
+                aktualis = m < 0 ? aktualis.bal : aktualis.jobb;
+            }
+            return 0;
+        }
+    }
+}
+
+
+2.feladat
+
+using System;
+
+namespace OE.ALGA.Adatszerkezetek
+{
+    public class FeltetelNemTeljesul : Exception
+    {
+        public FeltetelNemTeljesul() : base("A megadott feltetel nem teljesul.")
+        {
+        }
+
+        public FeltetelNemTeljesul(string uzenet) : base(uzenet)
+        {
+        }
+    }
+
+    public class FeltetelesLancoltLista<T> : LancoltLista<T>
+    {
+        protected Func<T, bool> feltetel;
+
+        public FeltetelesLancoltLista(Func<T, bool> feltetel)
+        {
+            this.feltetel = feltetel ?? throw new ArgumentNullException(nameof(feltetel));
+        }
+
+        private void EllenorizErtek(T ertek)
+        {
+            if (feltetel == null || !feltetel(ertek))
+            {
+                throw new FeltetelNemTeljesul();
+            }
+        }
+
+        public override void Beszur(int index, T ertek) // vagy a szülő Beszur szignatúrájához igazítva
+        {
+            EllenorizErtek(ertek);
+            base.Beszur(index, ertek);
+        }
+
+        public override void Hozzafuz(T ertek)
+        {
+            EllenorizErtek(ertek);
+            base.Hozzafuz(ertek);
+        }
+
+        public override void Modosit(int index, T ertek) // vagy a szülő Modosit szignatúrájához igazítva
+        {
+            EllenorizErtek(ertek);
+            base.Modosit(index, ertek);
+        }
+
+        public void FelteteltModosit(Func<T, bool> ujFeltetel)
+        {
+            if (ujFeltetel == null)
+            {
+                throw new ArgumentNullException(nameof(ujFeltetel));
+            }
+
+            foreach (T elem in this)
+            {
+                if (!ujFeltetel(elem))
+                {
+                    throw new FeltetelNemTeljesul();
+                }
+            }
+
+            feltetel = ujFeltetel;
+        }
+    }
+}

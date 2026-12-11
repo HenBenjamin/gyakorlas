@@ -1,0 +1,396 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+
+namespace OE.ALGA.Adatszerkezetek
+{
+    // 4. heti labor feladat - Egyszeru lancolt implementaciok
+    // Elozmeny: ADT.cs (Verem<T>, Sor<T>, Lista<T>, NincsElemKivetel, HibasIndexKivetel)
+
+    // 1. feladat: LancElem
+    public class LancElem<T>
+    {
+        public T tart;
+        public LancElem<T> kov;
+
+        public LancElem(T tart, LancElem<T> kov)
+        {
+            this.tart = tart;
+            this.kov = kov;
+        }
+    }
+
+    // 2. feladat: LancoltVerem
+    public class LancoltVerem<T> : Verem<T>
+    {
+        private LancElem<T> fej;
+
+        public LancoltVerem()
+        {
+            fej = null;
+        }
+
+        public bool Ures
+        {
+            get { return fej == null; }
+        }
+
+        public void Felszabadit()
+        {
+            fej = null;
+        }
+
+        // A verem teteje a lanc feje: elore szurunk be
+        public void Verembe(T ertek)
+        {
+            fej = new LancElem<T>(ertek, fej);
+        }
+
+        public T Verembol()
+        {
+            if (Ures)
+            {
+                throw new NincsElemKivetel();
+            }
+            T ertek = fej.tart;
+            fej = fej.kov;
+            return ertek;
+        }
+
+        public T Felso()
+        {
+            if (Ures)
+            {
+                throw new NincsElemKivetel();
+            }
+            return fej.tart;
+        }
+    }
+
+    // 3. feladat: LancoltSor
+    public class LancoltSor<T> : Sor<T>
+    {
+        private LancElem<T> fej;
+        private LancElem<T> vege;   // mindig az utolso elem, ezzel gyors a beszuras
+
+        public LancoltSor()
+        {
+            fej = null;
+            vege = null;
+        }
+
+        public bool Ures
+        {
+            get { return fej == null; }
+        }
+
+        public void Felszabadit()
+        {
+            fej = null;
+            vege = null;
+        }
+
+        public void Sorba(T ertek)
+        {
+            LancElem<T> uj = new LancElem<T>(ertek, null);
+            if (Ures)
+            {
+                fej = uj;
+            }
+            else
+            {
+                vege.kov = uj;
+            }
+            vege = uj;
+        }
+
+        public T Sorbol()
+        {
+            if (Ures)
+            {
+                throw new NincsElemKivetel();
+            }
+            T ertek = fej.tart;
+            fej = fej.kov;
+            if (fej == null)
+            {
+                vege = null;
+            }
+            return ertek;
+        }
+
+        public T Elso()
+        {
+            if (Ures)
+            {
+                throw new NincsElemKivetel();
+            }
+            return fej.tart;
+        }
+    }
+
+    // 4. feladat: LancoltLista + 5. feladat: bejarhatosag
+    public class LancoltLista<T> : Lista<T>, IEnumerable<T>
+    {
+        private LancElem<T> fej;
+
+        public LancoltLista()
+        {
+            fej = null;
+        }
+
+        // A tombos valtozattal egyezo konstruktor (a meret itt nem szamit)
+        public LancoltLista(int meret) : this()
+        {
+        }
+
+        // Nincs n mezo, ezert a lancot vegigjarva szamoljuk
+        public int Elemszam
+        {
+            get
+            {
+                int db = 0;
+                LancElem<T> p = fej;
+                while (p != null)
+                {
+                    db++;
+                    p = p.kov;
+                }
+                return db;
+            }
+        }
+
+        public void Felszabadit()
+        {
+            fej = null;
+        }
+
+        // Segedmuvelet: az adott indexu lancelem; hibas indexre kivetel
+        private LancElem<T> Elem(int index)
+        {
+            if (index < 0)
+            {
+                throw new HibasIndexKivetel();
+            }
+            LancElem<T> p = fej;
+            int i = 0;
+            while (p != null && i < index)
+            {
+                p = p.kov;
+                i++;
+            }
+            if (p == null)
+            {
+                throw new HibasIndexKivetel();
+            }
+            return p;
+        }
+
+        public T Kiolvas(int index)
+        {
+            return Elem(index).tart;
+        }
+
+        public virtual void Modosit(int index, T ertek)
+        {
+            Elem(index).tart = ertek;
+        }
+
+        public virtual void Hozzafuz(T ertek)
+        {
+            LancElem<T> uj = new LancElem<T>(ertek, null);
+            if (fej == null)
+            {
+                fej = uj;
+            }
+            else
+            {
+                LancElem<T> p = fej;
+                while (p.kov != null)
+                {
+                    p = p.kov;
+                }
+                p.kov = uj;
+            }
+        }
+
+        // index == Elemszam megengedett (vegere fuzes), nagyobb index hibas
+        public virtual void Beszur(int index, T ertek)
+        {
+            if (index < 0)
+            {
+                throw new HibasIndexKivetel();
+            }
+            if (index == 0)
+            {
+                fej = new LancElem<T>(ertek, fej);
+            }
+            else
+            {
+                LancElem<T> elozo = Elem(index - 1);
+                elozo.kov = new LancElem<T>(ertek, elozo.kov);
+            }
+        }
+
+        // Az ertek MINDEN elofordulasat torli
+        public void Torol(T ertek)
+        {
+            while (fej != null && EqualityComparer<T>.Default.Equals(fej.tart, ertek))
+            {
+                fej = fej.kov;
+            }
+
+            LancElem<T> p = fej;
+            while (p != null && p.kov != null)
+            {
+                if (EqualityComparer<T>.Default.Equals(p.kov.tart, ertek))
+                {
+                    p.kov = p.kov.kov;
+                }
+                else
+                {
+                    p = p.kov;
+                }
+            }
+        }
+
+        public void Bejar(Action<T> muvelet)
+        {
+            LancElem<T> p = fej;
+            while (p != null)
+            {
+                muvelet(p.tart);
+                p = p.kov;
+            }
+        }
+
+        // 5. feladat: bejaro
+        public LancoltListaBejaro<T> BejaroLetrehozas()
+        {
+            return new LancoltListaBejaro<T>(fej);
+        }
+
+        public IEnumerator<T> GetEnumerator()
+        {
+            return BejaroLetrehozas();
+        }
+
+        IEnumerator IEnumerable.GetEnumerator()
+        {
+            return GetEnumerator();
+        }
+    }
+
+    // ZH: sajat kivetel, ha az ertek nem felel meg a feltetelnek
+    public class FeltetelNemTeljesul : Exception
+    {
+    }
+
+    // ZH 2. feladat: FeltetelesLancoltLista
+    public class FeltetelesLancoltLista<T> : LancoltLista<T>
+    {
+        private Func<T, bool> feltetel;
+
+        public FeltetelesLancoltLista(Func<T, bool> feltetel) : base()
+        {
+            this.feltetel = feltetel;
+        }
+
+        public override void Beszur(int index, T ertek)
+        {
+            if (!feltetel(ertek))
+            {
+                throw new FeltetelNemTeljesul();
+            }
+            base.Beszur(index, ertek);
+        }
+
+        public override void Hozzafuz(T ertek)
+        {
+            if (!feltetel(ertek))
+            {
+                throw new FeltetelNemTeljesul();
+            }
+            base.Hozzafuz(ertek);
+        }
+
+        public override void Modosit(int index, T ertek)
+        {
+            if (!feltetel(ertek))
+            {
+                throw new FeltetelNemTeljesul();
+            }
+            base.Modosit(index, ertek);
+        }
+
+        // Az uj feltetelt csak akkor allitja be, ha a lista jelenlegi elemei mind megfelelnek neki
+        public void FelteteltModosit(Func<T, bool> ujFeltetel)
+        {
+            bool mindMegfelel = true;
+            Bejar(x =>
+            {
+                if (!ujFeltetel(x))
+                {
+                    mindMegfelel = false;
+                }
+            });
+
+            if (!mindMegfelel)
+            {
+                throw new FeltetelNemTeljesul();
+            }
+            feltetel = ujFeltetel;
+        }
+    }
+
+    // 5. feladat: LancoltListaBejaro
+    public class LancoltListaBejaro<T> : IEnumerator<T>
+    {
+        private LancElem<T> fej;
+        private LancElem<T> aktualisElem;
+        private bool elkezdve;
+
+        public LancoltListaBejaro(LancElem<T> fej)
+        {
+            this.fej = fej;
+            this.aktualisElem = null;
+            this.elkezdve = false;
+        }
+
+        public T Current
+        {
+            get { return aktualisElem.tart; }
+        }
+
+        object IEnumerator.Current
+        {
+            get { return Current; }
+        }
+
+        // Alaphelyzet: az elso elem ele all
+        public void Reset()
+        {
+            aktualisElem = null;
+            elkezdve = false;
+        }
+
+        // Kovetkezo
+        public bool MoveNext()
+        {
+            if (!elkezdve)
+            {
+                aktualisElem = fej;
+                elkezdve = true;
+            }
+            else if (aktualisElem != null)
+            {
+                aktualisElem = aktualisElem.kov;
+            }
+            return aktualisElem != null;
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+}

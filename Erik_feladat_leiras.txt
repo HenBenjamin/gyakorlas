@@ -1,0 +1,19 @@
+1] Készítsd egy EgyediLancoltLista osztályt, amely a LancoltLista leszármazottja. Ennek az osztálynak legyen egy egyediLista eleme, amely a konstruktorban kap értéket (default 1). Ha ez igaz, akkor a listába minden érték csak egyszer fordulhat elő, ismétlődés nem megengedett.
+ 
+a) Módosítsd a LancElem osztályt. Legyen neki egy darab mezőja, amely egész értékeket tárol. Ez a mező arra szolgál, hogyha egy érték már szerepel a listában, ennek a mezőnek az értékét növeld meg egyel. Feladatod, hogy módosítsd azon metódusokat, amelyek elemek hozzáadását végzik. (Beszúr, Hozzáfűz)
+ 
+A Modosit függvényt alakítsd át úgy, hogy ha egy elemet módosítanak, akkor módosuljon az érték, a darab mező pedig álljon vissza az alapértékre (default 1).
+ 
+b) Irj egy OsszesElem() metódust, amely egy Szotar<T, int> visszatéri értékkel rendelkezik. A szótár kulcsa legyen a lista értéke, míg a szótár értéke azt mutatja meg, hányszor fordul elő a listában az adott elem.
+ 
+c) Módosítsd a Torol metódust úgy, hogy minden törlés alkalmával a darab mező összegét csökkenti. Ha a mező értéke 0 értékre csökken, akkor csak akkor törölje az elemet véglegesen a listából.
+ 
+2] Egészítsd ki a FaHalmaz osztályt.
+ 
+a) Készíts egy Unio függvényt ami egy FaHalmaz elemet ad eredményül. A függvény paraméterül egy másik FaHalmaz elemet kap, és eredményül visszaadja a két halmaz elemeinek unióját.
+ 
+b) Készíts egy Metszet függvényt ami egy FaHalmaz elemet ad eredményül. A függvény paraméterül egy másik FaHalmaz elemet kap, és eredményül visszaadja a két halmaz elemeinek metszetét.
+ 
+c) Készíts egy bejárót, amely egy T -> bool függvény vár. A bejáró visszad minden második értéket, amelyre a paraméter függvény értéke igaz.
+ 
+Old meg ezt is

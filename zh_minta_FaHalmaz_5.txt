@@ -1,0 +1,220 @@
+using System;
+
+namespace OE.ALGA.Adatszerkezetek
+{
+    // 5. heti labor feladat - Binaris keresofa alapu implementaciok
+    // Elozmeny: ADT.cs (Halmaz<T>, NincsElemKivetel)
+
+    // 1. feladat: FaElem
+    public class FaElem<T> where T : IComparable<T>
+    {
+        public T tart;
+        public FaElem<T> bal;
+        public FaElem<T> jobb;
+        public int darab;   // hanyszor szerepel az ertek a fa(halmaz)ban
+
+        public FaElem(T tart, FaElem<T> bal, FaElem<T> jobb)
+        {
+            this.tart = tart;
+            this.bal = bal;
+            this.jobb = jobb;
+            this.darab = 1;
+        }
+    }
+
+    // 2. feladat: FaHalmaz
+    public class FaHalmaz<T> : Halmaz<T> where T : IComparable<T>
+    {
+        private FaElem<T> gyoker;
+
+        public FaHalmaz()
+        {
+            gyoker = null;
+        }
+
+        public void Felszabadit()
+        {
+            gyoker = null;
+        }
+
+        // 3. feladat: beszuras
+        public void Beszur(T ertek)
+        {
+            gyoker = ReszfabaBeszur(gyoker, ertek);
+        }
+
+        protected static FaElem<T> ReszfabaBeszur(FaElem<T> p, T ertek)
+        {
+            if (p == null)
+            {
+                return new FaElem<T>(ertek, null, null);
+            }
+
+            int osszehasonlitas = ertek.CompareTo(p.tart);
+            if (osszehasonlitas < 0)
+            {
+                p.bal = ReszfabaBeszur(p.bal, ertek);
+            }
+            else if (osszehasonlitas > 0)
+            {
+                p.jobb = ReszfabaBeszur(p.jobb, ertek);
+            }
+            else
+            {
+                // Ha mar szerepel, az elem darab mezojet noveljuk
+                p.darab++;
+            }
+            return p;
+        }
+
+        // 4. feladat: meglet ellenorzese
+        public bool Eleme(T ertek)
+        {
+            return ReszfaEleme(gyoker, ertek);
+        }
+
+        protected static bool ReszfaEleme(FaElem<T> p, T ertek)
+        {
+            if (p == null)
+            {
+                return false;
+            }
+
+            int osszehasonlitas = ertek.CompareTo(p.tart);
+            if (osszehasonlitas < 0)
+            {
+                return ReszfaEleme(p.bal, ertek);
+            }
+            else if (osszehasonlitas > 0)
+            {
+                return ReszfaEleme(p.jobb, ertek);
+            }
+            return true;
+        }
+
+        // ZH: megadja, hogy az ertek hanyszor szerepel a fa(halmaz)ban (0, ha egyszer sem)
+        public int Darab(T ertek)
+        {
+            FaElem<T> p = gyoker;
+            while (p != null)
+            {
+                int osszehasonlitas = ertek.CompareTo(p.tart);
+                if (osszehasonlitas < 0)
+                {
+                    p = p.bal;
+                }
+                else if (osszehasonlitas > 0)
+                {
+                    p = p.jobb;
+                }
+                else
+                {
+                    return p.darab;
+                }
+            }
+            return 0;
+        }
+
+        // 5. feladat: torles
+        public void Torol(T ertek)
+        {
+            gyoker = ReszfabolTorol(gyoker, ertek);
+        }
+
+        protected static FaElem<T> ReszfabolTorol(FaElem<T> p, T ertek)
+        {
+            if (p == null)
+            {
+                // Nem letezo elem torlese
+                throw new NincsElemKivetel();
+            }
+
+            int osszehasonlitas = ertek.CompareTo(p.tart);
+            if (osszehasonlitas < 0)
+            {
+                p.bal = ReszfabolTorol(p.bal, ertek);
+            }
+            else if (osszehasonlitas > 0)
+            {
+                p.jobb = ReszfabolTorol(p.jobb, ertek);
+            }
+            else if (p.darab > 1)
+            {
+                // Megtalaltuk: csak csokkentjuk a darab mezot, a csucs marad
+                p.darab--;
+            }
+            else
+            {
+                // darab == 1 volt, igy 0 lenne: a csucsot kitoroljuk a fabol
+                if (p.bal == null)
+                {
+                    // nincs bal gyerek (vagy level): a jobb reszfa lep a helyere
+                    return p.jobb;
+                }
+                else if (p.jobb == null)
+                {
+                    // csak bal gyerek van
+                    return p.bal;
+                }
+                else
+                {
+                    // ket gyerek: a bal reszfa legnagyobb eleme lep a torolt helyere
+                    p.bal = KetGyerekesTorles(p, p.bal);
+                }
+            }
+            return p;
+        }
+
+        // e: a torlendo elem, r: a bal reszfa (vagy annak jobb oldali leszarmazottja)
+        protected static FaElem<T> KetGyerekesTorles(FaElem<T> e, FaElem<T> r)
+        {
+            if (r.jobb != null)
+            {
+                r.jobb = KetGyerekesTorles(e, r.jobb);
+                return r;
+            }
+            else
+            {
+                e.tart = r.tart;
+                e.darab = r.darab;   // a darabszam is atkerul a torolt elem helyere
+                return r.bal;
+            }
+        }
+
+        // 6. feladat: bejarasok
+        public void Bejar(Action<T> muvelet)
+        {
+            ReszfaBejarasPreOrder(gyoker, muvelet);
+        }
+
+        protected static void ReszfaBejarasPreOrder(FaElem<T> p, Action<T> muvelet)
+        {
+            if (p != null)
+            {
+                muvelet(p.tart);
+                ReszfaBejarasPreOrder(p.bal, muvelet);
+                ReszfaBejarasPreOrder(p.jobb, muvelet);
+            }
+        }
+
+        protected static void ReszfaBejarasInOrder(FaElem<T> p, Action<T> muvelet)
+        {
+            if (p != null)
+            {
+                ReszfaBejarasInOrder(p.bal, muvelet);
+                muvelet(p.tart);
+                ReszfaBejarasInOrder(p.jobb, muvelet);
+            }
+        }
+
+        protected static void ReszfaBejarasPostOrder(FaElem<T> p, Action<T> muvelet)
+        {
+            if (p != null)
+            {
+                ReszfaBejarasPostOrder(p.bal, muvelet);
+                ReszfaBejarasPostOrder(p.jobb, muvelet);
+                muvelet(p.tart);
+            }
+        }
+    }
+}
